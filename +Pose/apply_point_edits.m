@@ -1,7 +1,8 @@
-function [xFix, yFix, p, present] = apply_point_edits(x, y, mask, seg, edit)
+function [xFix, yFix, p, present] = apply_point_edits(x, y, mask, seg, edit, fillGaps)
 %APPLY_POINT_EDITS  Fixed trace from good frames and user point edits.
 %
 %   [xFix, yFix, p, present] = Pose.apply_point_edits(x, y, mask, seg, edit)
+%   [...] = Pose.apply_point_edits(x, y, mask, seg, edit, fillGaps)
 %
 %   A frame is missing if it has no point (raw NaN and none added) or the
 %   user removed it. Missing frames stay NaN and are never interpolated.
@@ -9,6 +10,10 @@ function [xFix, yFix, p, present] = apply_point_edits(x, y, mask, seg, edit)
 %   (pchip) through its anchors: good frames (mask) and added points.
 %   Before the first / after the last anchor of a run the nearest anchor is
 %   held. A run with no anchor keeps its raw values, for review.
+%
+%   fillGaps = true (default false): the whole trace is one run, so the
+%   missing frames are filled by the interpolation too (likelihood 0: no
+%   data there). Without any anchor the trace is left as it is.
 %
 %   Inputs
 %     x, y     raw coordinates of one body part
@@ -23,6 +28,7 @@ function [xFix, yFix, p, present] = apply_point_edits(x, y, mask, seg, edit)
 %
 %   See also Pose.point_edit, Pose.pose_fix, Pose.refresh_preview.
 
+if nargin < 6 || isempty(fillGaps), fillGaps = false; end
 x = x(:); y = y(:);
 N = numel(x);
 mask = logical(mask(:));
@@ -36,7 +42,13 @@ present = isfinite(xe) & isfinite(ye) & ~edit.removed;
 anchor = present & (mask | added);
 
 xFix = nan(N, 1); yFix = xFix;
-d = diff([false; present; false]);
+if fillGaps
+    runs = true(N, 1);                       % one run: gaps are filled
+    xe(~present) = NaN; ye(~present) = NaN;  % removed points are not kept
+else
+    runs = present;
+end
+d = diff([false; runs; false]);
 rs = find(d == 1); re = find(d == -1) - 1;
 for i = 1:numel(rs)
     fr = (rs(i):re(i))';
@@ -53,6 +65,7 @@ if nargout > 2
     p = p(:);
     p(added) = 1;
     p(~present) = NaN;
+    p(~present & isfinite(xFix)) = 0;        % filled gap: no data there
 end
 end
 

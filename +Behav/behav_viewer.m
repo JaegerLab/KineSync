@@ -340,6 +340,11 @@ function fig = behav_viewer()
         mask = logical(mask(:));
         unmask = ~mask;
 
+        % info: frame count, frames in the (committed) mask, duration
+        tmax = max(t, [], 'omitnan'); if isempty(tmax), tmax = 0; end
+        hd.info.Text = sprintf(' Frames: %d, %d in the mask\n Duration: %.2f s', ...
+            numel(trace), nnz(data.behav.mask), tmax);
+
         % Always replace both traces, including empty selections.
         unmask = unmask | unmask([1 1:end-1]) | unmask([2:end end]);
         traceUnmask = trace; traceUnmask(~unmask) = NaN;

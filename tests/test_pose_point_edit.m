@@ -56,6 +56,24 @@ e = Pose.point_edit(e, N, 5, 'add', [1 2]);
 verifyFalse(testCase, e.removed(5));
 end
 
+function testFillGaps(testCase)
+x = [1 2 3 NaN NaN 6 7 8]'; y = zeros(8,1);
+mask = true(8,1); mask(4:5) = false;
+seg = Pose.pose_seg_build(x, y, 10, 2); seg.flag(:) = 2;
+e = Pose.point_edit([], 8, 7, 'remove');
+[xf, ~, p, present] = Pose.apply_point_edits(x, y, mask, seg, e, true);
+verifyEqual(testCase, xf(4:5), [4; 5], 'AbsTol', 1e-12);   % gap filled
+verifyEqual(testCase, xf(7), 7, 'AbsTol', 1e-12);          % removed point filled too
+verifyEqual(testCase, p([4 5 7])', [0 0 0]);               % no data there
+verifyEqual(testCase, present, isfinite(x) & ~((1:8)' == 7));
+% default: gaps stay NaN
+xf = Pose.apply_point_edits(x, y, mask, seg, e);
+verifyTrue(testCase, all(isnan(xf([4 5 7]))));
+% nothing to anchor: the trace is left as it is
+xf = Pose.apply_point_edits(x, y, false(8,1), [], [], true);
+verifyEqual(testCase, isnan(xf), isnan(x));
+end
+
 function testPointEditRejectsBadInput(testCase)
 e = Pose.point_edit([], 10);
 verifyError(testCase, @()Pose.point_edit(e, 10, 11, 'remove'), 'pose:point_edit:frame');

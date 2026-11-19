@@ -4,40 +4,46 @@ function fig = pose_fix_GUI(mousePos)
     data = Shared.SessionData.instance();
     
     %% draw GUI
-    % grid 5x2
+    % grid 6x2
     mousePos(2)=mousePos(2)-120;
-    fig = uifigure('Name', 'Pose auto fix', 'Position', Shared.place_window([mousePos 300 310]), ...
+    fig = uifigure('Name', 'Pose auto fix', 'Position', Shared.place_window([mousePos 300 350]), ...
         'CloseRequestFcn', @onClose);
-    grid1 = uigridlayout(fig, [5 2], "RowHeight",{30,30,30,30,'1x'});
+    grid1 = uigridlayout(fig, [6 2], "RowHeight",{30,30,30,30,30,'1x'});
+    at = @(r, c) matlab.ui.layout.GridLayoutOptions('Row', r, 'Column', c);
 
     % line 1 - high pass filter
     jumpthresh = uieditfield(grid1,'numeric','Value',20, ...
-                'ValueDisplayFormat','Jump thresh: %.1f px');
+                'ValueDisplayFormat','Jump thresh: %.1f px', 'Layout', at(1, 1));
     seedwidth = uieditfield(grid1, 'numeric','Value', 60, ...
-                'ValueDisplayFormat','Seed width: %d frame');
+                'ValueDisplayFormat','Seed width: %d frame', 'Layout', at(1, 2));
 
     % line 2 - auto parameter
-    uibutton(grid1, 'Text', 'Auto jump thresh', 'ButtonPushedFcn', @autoThresh);
-    uibutton(grid1, 'Text', 'Auto seed width', 'ButtonPushedFcn', @autoWidth);
+    uibutton(grid1, 'Text', 'Auto jump thresh', 'ButtonPushedFcn', @autoThresh, 'Layout', at(2, 1));
+    uibutton(grid1, 'Text', 'Auto seed width', 'ButtonPushedFcn', @autoWidth, 'Layout', at(2, 2));
 
-    % line 3 - buttons: preview, save as
-    uibutton(grid1, 'Text','Preview', 'ButtonPushedFcn', @(~,~)preview);
-    uibutton(grid1, 'Text','Save As', 'ButtonPushedFcn', @(~,~)saveAs);
+    % line 3 - fill missing frames (NaN) by the interpolation; applies at once
+    data.pose(1).fillGaps = false;
+    fillGaps =uicheckbox(grid1, 'Text', 'Fill gaps', 'Value', false, ...
+        'Tooltip', 'Interpolate across missing (NaN) frames too', ...
+        'ValueChangedFcn', @(~,~)fillGapsChanged, 'Layout', at(3, [1 2]));
 
-    % line 4 - show/hide the o/x markers and the triangles; enabled by Preview
+    % line 4 - buttons: preview, save as
+    uibutton(grid1, 'Text','Preview', 'ButtonPushedFcn', @(~,~)preview, 'Layout', at(4, 1));
+    uibutton(grid1, 'Text','Save As', 'ButtonPushedFcn', @(~,~)saveAs, 'Layout', at(4, 2));
+
+    % line 5 - show/hide the o/x markers and the triangles; enabled by Preview
     showLabels = uicheckbox(grid1, 'Text', 'Show segment labels', 'Value', false, ...
-        'Enable', 'off', 'ValueChangedFcn', @(~,~)showChanged);
+        'Enable', 'off', 'ValueChangedFcn', @(~,~)showChanged, 'Layout', at(5, 1));
     showAttn = uicheckbox(grid1, 'Text', 'Show attention signs', 'Value', false, ...
-        'Enable', 'off', 'ValueChangedFcn', @(~,~)showChanged);
+        'Enable', 'off', 'ValueChangedFcn', @(~,~)showChanged, 'Layout', at(5, 2));
 
-    % line 5 - user instruction
+    % line 6 - user instruction
     txt = sprintf(['After Preview\n' ...
         'Pose :\t Ctrl-click: add/remove jump.\n' ...
         '\t\t Shift-click: confirm/reject segment.\n' ...
         'Video:\t Drag: Refine label position.\n' ...
         '\t\t Ctrl-click: add point. Shift-click: remove point.']);
-    uilabel(grid1, 'Text', txt , ...
-        'Layout', matlab.ui.layout.GridLayoutOptions('Row', 5, 'Column', [1 2]));
+    uilabel(grid1, 'Text', txt , 'Layout', at(6, [1 2]));
 
     autoThresh()
     autoWidth()
@@ -69,6 +75,7 @@ function fig = pose_fix_GUI(mousePos)
         data.pose.seg = seg;
         data.pose.segBodypart = field;
         data.pose.pointEdit = [];
+        data.pose.fillGaps = fillGaps.Value;
         Pose.refresh_preview(data);     % temp_x, temp_y, temp_likelihood
         data.pose.previewParameters = [jumpthresh.Value seedwidth.Value]; % for the Save As name
 
@@ -79,6 +86,17 @@ function fig = pose_fix_GUI(mousePos)
 
         % plot comparison
         data.notifyPose('preview');
+    end
+
+    % redraw the preview with or without the gaps filled
+    function fillGapsChanged()
+        if ~data.has('pose'), return; end
+        data.pose.fillGaps = fillGaps.Value;
+        if isfield(data.pose, 'seg') && ~isempty(data.pose.seg) && ...
+                ismember('temp_x', data.pose.table.Properties.VariableNames)
+            Pose.refresh_preview(data);
+            data.notifyPose('preview');
+        end
     end
 
     function showChanged()

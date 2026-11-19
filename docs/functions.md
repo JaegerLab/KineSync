@@ -131,7 +131,8 @@ Point edits (ctrl-click / shift-click in the video during a preview) are kept
 in a record made by `Pose.point_edit` and applied after every run by
 `Pose.apply_point_edits(x, y, mask, seg, edit)`: an added point is used as an
 anchor and gets likelihood 1; a removed or missing frame is NaN in x, y and
-likelihood.
+likelihood. With **Fill gaps** checked (`fillGaps = true`, a sixth input) the
+missing frames are interpolated too, with likelihood 0.
 
 ```matlab
 T = Pose.read_pose('video1DLC.csv');            % columns <bodypart>_x/_y/_likelihood
