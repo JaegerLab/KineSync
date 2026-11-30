@@ -40,7 +40,7 @@ function tablePose = read_pose(filename)
 switch lower(ext)
     % ########## to do: handle different type of data formats ###
     case '.csv'
-        % csv by DeepLabCut (SLEAP exports the same format)
+        % csv by DeepLabCut, or SLEAP's own csv export
         tablePose = Pose.read_csv(filename);
     case '.h5'
         tablePose = Pose.read_h5(filename);

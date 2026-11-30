@@ -47,6 +47,52 @@ verifyEqual(testCase, t.Properties.CustomProperties.FrameIndex, [5; 6]);
 verifyEqual(testCase, t.Properties.CustomProperties.Scorer, 'M');
 end
 
+function testCsvImageNamesAsIndex(testCase)
+% SLEAP -> DLC conversion: the index column holds labeled-data image paths
+file = tempFile(testCase, '.csv');
+writelines(["scorer,S,S,S"; "bodyparts,paw,paw,paw"; "coords,x,y,likelihood"
+    "labeled-data/v_20261111_1613/img0003.png,1.5,2.5,"
+    "labeled-data/v_20261111_1613/img0004.png,3.5,4.5,"
+    "labeled-data/v_20261111_1613/img0006.png,,,"], file);
+t = Pose.read_csv(file);
+verifyEqual(testCase, t.Properties.CustomProperties.FrameIndex, [4; 5; 7]);
+verifyEqual(testCase, t.paw_x(2), 3.5);
+verifyTrue(testCase, isnumeric(t.paw_likelihood) && all(isnan(t.paw_likelihood)));
+[a, how] = Pose.align_frames(t, []);
+verifyEqual(testCase, [string(how) height(a)], ["padded" "7"]);
+end
+
+function testSleapCsvOneTrack(testCase)
+file = tempFile(testCase, '.csv');
+writelines(["track,frame_idx,instance.score,nose.score,nose.x,nose.y,paw.score,paw.x,paw.y"
+    ",0,,,10.0,20.0,,,"                                  % user-labeled frame
+    "track_0,1,2.5,0.9,11.0,21.0,0.0,,"
+    "track_0,2,2.0,0.8,12.0,22.0,0.7,5.0,6.0"
+    "track_0,2,2.9,0.95,13.0,23.0,0.6,7.0,8.0"           % better duplicate
+    "track_0,4,2.0,0.5,14.0,24.0,0.1,9.0,9.5"], file);
+t = Pose.read_csv(file);
+verifyEqual(testCase, t.Properties.UserData, {'nose', 'paw'});
+verifyEqual(testCase, t.Properties.VariableNames, {'nose_x', 'nose_y', 'nose_likelihood', ...
+    'paw_x', 'paw_y', 'paw_likelihood'});
+verifyEqual(testCase, t.Properties.CustomProperties.Scorer, 'SLEAP');
+verifyEqual(testCase, t.Properties.CustomProperties.FrameIndex, [1; 2; 3; 5]);
+verifyEqual(testCase, t{1, 1:3}, [10 20 1]);              % user label: likelihood 1
+verifyEqual(testCase, t{3, 1:3}, [13 23 0.95]);
+verifyTrue(testCase, isnan(t.paw_x(2)));
+verifyEqual(testCase, t.paw_likelihood(2), 0);
+[a, how] = Pose.align_frames(t, 6);
+verifyEqual(testCase, [string(how) height(a)], ["padded" "6"]);
+end
+
+function testSleapCsvSeveralTracks(testCase)
+file = tempFile(testCase, '.csv');
+writelines(["track,frame_idx,instance.score,nose.score,nose.x,nose.y"
+    "m1,0,1,0.9,1,2"; "m2,0,1,0.8,3,4"; "m1,1,1,0.9,5,6"], file);
+t = Pose.read_csv(file);
+verifyEqual(testCase, t.Properties.UserData, {'m1_nose', 'm2_nose'});
+verifyEqual(testCase, t.m2_nose_x, [3; NaN]);
+end
+
 function testHeaderOnlyCsvReads(testCase)
 file = tempFile(testCase, '.csv');
 writelines(["scorer,M,M,M"; "bodyparts,paw,paw,paw"; "coords,x,y,likelihood"], file);
