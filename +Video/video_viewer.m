@@ -79,6 +79,7 @@ function drawGUI()
 
     hd.ax = ax;
     axis(hd.ax, 'image'); axis(hd.ax, 'off');
+    hd.ax.YDir = 'reverse';   % image rows top-down, like a video player (hold on stops image() from setting this)
     hold(hd.ax, "on");
 
     % add listeners

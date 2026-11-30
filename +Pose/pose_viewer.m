@@ -44,7 +44,6 @@ function fig = pose_viewer()
         hd.ax = uiaxes(grid1);
         hd.ax.Layout.Row = [2 3]; hd.ax.Layout.Column = 1;
         hd.ax.XAxis.LimitsChangedFcn = @(src,evt)axZoomChanged(src,evt);
-        axis(hd.ax, 'ij'); 
         xlabel(hd.ax, 'Frame'); ylabel(hd.ax, 'Location (pixel)');
         disableDefaultInteractivity(hd.ax);
 
@@ -249,11 +248,13 @@ function fig = pose_viewer()
                 'HitTest', 'off', 'DisplayName', S.legend.p);
         hd.pplot.Visible = hd.chkP.Value;    % myPlot only sets this on creation
         ylim(hd.ax, [0 1]);                   % ylim([0 1]) alone targets gca, not hd.ax
+        hd.ax.YDir = 'normal';                % likelihood: 0 at the bottom
         hd.ax.YAxis(2).Color = S.pColor;
         hd.ax.YAxis(2).Visible = hd.chkP.Value;
 
         yyaxis(hd.ax, 'left')
         hd.ax.YAxis(1).Color = S.leftAxisColor;   % yyaxis recolours the left axis
+        hd.ax.YDir = 'reverse';                   % pixels downwards, like the video
 
         % fix overlay: only for the body part the segments belong to
         seg = currentSeg(bodypart);
