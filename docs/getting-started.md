@@ -71,7 +71,7 @@ Every module window has the same menu bar.
 | Bring All to Top | Ctrl+T |
 
 A check mark shows which modules are open. Open tool windows (Ephys
-Pre-Process, Pose auto fix, Edit Mask, Event-Triggered Average) are listed
+Preprocess, Pose auto fix, Edit Mask, Event-Triggered Average) are listed
 indented under their module, and choosing one brings it to the front. On
 macOS the shortcuts use Cmd instead of Ctrl.
 
@@ -106,7 +106,7 @@ camera TTL pulses once you click **Synchronize** in the Ephys viewer.
    over the trace, so you can check the camera line. Once Video, Pose or Behavior
    is open, **Synchronize** places their frames on the ephys clock. See
    [Timing and synchronization](synchronization.md#synchronize).
-2. **Preprocess** (optional). Click **Pre-Process**, check the settings,
+2. **Preprocess** (optional). Click **Preprocess**, check the settings,
    **Preview** one channel, then **Apply & Close**. The result appears as
    *Processed 1* in the data-type list.
 3. **Video** (optional). In the Video viewer, choose `File > Open`. The video

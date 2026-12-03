@@ -78,12 +78,12 @@ Behavior data is open. The info line then shows, for example,
 | Synchronize | Open the Synchronize window |
 | Digital channel menu | The digital channel drawn on the right axis; the first item, `Digital channel:`, hides it |
 | time | Cursor time; type a value to jump |
-| Pre-Process | Open the preprocessing window |
 | Data type | `Raw`, `Processed 1`, `Processed 2`, … |
 | ✕ | Delete the selected data type (asks first) |
-| Load Channel Map | Label channels from a CSV file |
+| Preprocess | Open the Preprocess window (top right) |
 | Channel list | The channel to display (and to use for the ETA) |
-| Sort by | Order the channel list by a column of the channel map |
+| Chan Map | Load Channel Map: label channels from a CSV file (below the channel list) |
+| Sort menu | Order the channel list by a column of the channel map; the first item, `Sort by:`, restores the recording order |
 
 Click the plot to move the cursor. Raw data is drawn in dark blue, processed data
 in green and the preprocessing preview in orange. Events from the Behavior viewer
@@ -103,18 +103,19 @@ Channel,Muscle,Note
 
 For differential (bipolar) recordings, the file can have two rows per
 channel. The first row of each pair is used. Each channel is then listed as
-its name followed by the values in its row, and **Sort by** orders the list by
-any column, for example by muscle.
+its name followed by the values in its row. The menu next to **Chan Map**
+orders the list by any column, for example by muscle; its first item,
+**Sort by:**, restores the order of the analog channels in the recording.
 
 ## Preprocessing
 
-**Pre-Process** opens the preprocessing window. It processes the data type
+**Preprocess** opens the Preprocess window. It processes the data type
 currently selected in the viewer, so events can be chained (for example, a
 second down-sampling of *Processed 1*). The window shows the settings of the
 selected type: the ones a processed type was made with, or the defaults
 below for `Raw`. Selecting another type also discards the preview.
 
-![Ephys Pre-Process window: band-stop filter (< 500 Hz, > 5000 Hz), rectify and down-sample to 200 Hz](images/preprocess.png)
+![Ephys Preprocess window: band-stop filter (< 500 Hz, > 5000 Hz), rectify and down-sample to 200 Hz](images/preprocess.png)
 
 | Setting | Default | Description |
 |---|---|---|
@@ -160,7 +161,7 @@ frequency, or a target rate above the source rate, is rejected.
 processing is done. Raw data then comes back only by opening the recording
 again. The remaining processed types are renumbered. The synchronization and
 channel names are kept, so video timing is unaffected. The button is disabled
-while the preprocessing window is open.
+while the Preprocess window is open.
 
 ## Saving and reopening
 

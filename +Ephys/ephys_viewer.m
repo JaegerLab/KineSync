@@ -18,9 +18,9 @@ function fig = ephys_viewer()
         hd = struct();
 
         %% Row 1: Preprocess group
-        subgrid1 = uigridlayout(grid1, [1 7], 'Padding', [0 0 0 0]);
+        subgrid1 = uigridlayout(grid1, [1 6], 'Padding', [0 0 0 0]);
         subgrid1.Layout.Row = 1; subgrid1.Layout.Column = 1;
-        subgrid1.ColumnWidth = {'1x', 110, 230, 100, 100, 110, 30};
+        subgrid1.ColumnWidth = {'1x', 110, 230, 100, 110, 30};
             hd.info = uilabel(subgrid1, 'Text', 'Sample Rate (Hz):');
             hd.sync = uibutton(subgrid1, 'Text', 'Synchronize', 'Enable', 'off', ...
                 'ButtonPushedFcn', @synchronize);
@@ -29,14 +29,13 @@ function fig = ephys_viewer()
                 'Enable', 'off', 'ValueChangedFcn', @(src,evt)drawDigital());
             hd.time = uieditfield(subgrid1,'numeric','Value',0, ...
                     'ValueDisplayFormat', 'time: %.3f s', 'ValueChangedFcn', @timeTyped);
-            uibutton(subgrid1, 'Text', 'Pre-Process', 'ButtonPushedFcn', @preprocess);
             % data types: Raw, Processed 1..N (see Ephys.ephys_types)
             hd.datatype = uidropdown(subgrid1, 'Items', {}, 'Placeholder', 'no data', ...
                 'ValueChangedFcn', @typeChanged);
             hd.deleteType = uibutton(subgrid1, 'Text', '✕', 'Enable', 'off', ...
                 'Tooltip', 'Delete the selected data type', 'ButtonPushedFcn', @deleteType);
 
-        uibutton(grid1, 'Text', 'Load Channel Map', 'ButtonPushedFcn', @(src,evt)loadChannelMap(), ...
+        uibutton(grid1, 'Text', 'Preprocess', 'ButtonPushedFcn', @preprocess, ...
             'Layout', matlab.ui.layout.GridLayoutOptions('Row', 1, 'Column', 2));
 
         %% Row 2: Listbox + Axes
@@ -79,10 +78,13 @@ function fig = ephys_viewer()
             hd.chanList = uilistbox(subgrid3, 'Multiselect', 'off', 'Enable', 'off', ...
                 'ValueChangedFcn', @(src,evt)updatePlots());
             subgrid4 = uigridlayout(subgrid3, [1 2], Padding = [0 0 0 0], ...
-                        ColumnWidth ={50, '1x'});
-            uilabel(subgrid4, 'Text', 'Sort by:');
+                        ColumnWidth ={'1x', '1x'}, ColumnSpacing = 5);
+            uibutton(subgrid4, 'Text', 'Chan Map', 'Tooltip', 'Load Channel Map', ...
+                'ButtonPushedFcn', @(src,evt)loadChannelMap());
+            % 'Sort by:' keeps the analog channel order; other items sort
+            % by that channel map column
             hd.sortby = uidropdown(subgrid4, 'Enable', 'off', ...
-                "Items",["Channel", "Muscle"], 'ValueChangedFcn', @(src,evt)sortChannelMap());
+                'Items', {'Sort by:'}, 'ValueChangedFcn', @(src,evt)sortChannelMap());
         
 
         %% Row 3: zoom in, zoom out, update buttons
@@ -197,6 +199,7 @@ function fig = ephys_viewer()
         end
 
         hd.datatype.Items = Ephys.ephys_types(data.ephys);
+        hd.sortby.Items = {'Sort by:'};
         hd.sortby.Enable = 'off';
         hd.chanList.Enable = 'on';
 
@@ -239,9 +242,10 @@ function fig = ephys_viewer()
         hd.datatype.Items = types;
         if ~isempty(types), hd.datatype.Value = types{1}; end
         if isfield(data.ephys, 'chMapping')
-            hd.sortby.Items = setdiff(data.ephys.chMapping.Properties.VariableNames, {'Names'}, 'stable');
+            hd.sortby.Items = sortItems(data.ephys.chMapping);
             hd.sortby.Enable = 'on';
         else
+            hd.sortby.Items = {'Sort by:'};
             hd.sortby.Enable = 'off';
         end
         hd.chanList.Enable = 'on';
@@ -380,7 +384,7 @@ function fig = ephys_viewer()
         if isfield(data.ephys,'analogUnits'), ylabel(hd.ax,['Ephys (' data.ephys.analogUnits ')']); end
         selectedChannel = hd.chanList.Value;
         if isfield(data.ephys, 'chMapping')
-            [~, order] = sort(data.ephys.chMapping.(hd.sortby.Value));
+            order = channelOrder();
             hd.chanList.Items = data.ephys.chMapping.Names(order);
             hd.chanList.ItemsData = order;
         else
@@ -556,8 +560,9 @@ function fig = ephys_viewer()
         Analog = data.ephys.analogChannels';
         chMapping = addvars(chMapping, Analog, 'before', 1);
 
-        % add variable names to the sort by dropdown menu
-        hd.sortby.Items = chMapping.Properties.VariableNames;
+        % add the channel map columns to the sort by dropdown menu
+        hd.sortby.Items = sortItems(chMapping);
+        hd.sortby.Value = 'Sort by:';
         hd.sortby.Enable = 'on';
 
         % combine table into channel names
@@ -574,9 +579,28 @@ function fig = ephys_viewer()
 
     function sortChannelMap()
         hd = data.ephys.hd;
-        [~, orders] = sort(data.ephys.chMapping.(hd.sortby.Value));
+        orders = channelOrder();
         hd.chanList.Items = data.ephys.chMapping.Names(orders);
         hd.chanList.ItemsData = orders;
+    end
+
+    % Channel indices in list order: the analog channel order for
+    % 'Sort by:', otherwise sorted by the selected channel map column.
+    function order = channelOrder()
+        column = data.ephys.hd.sortby.Value;
+        n = height(data.ephys.chMapping);
+        if strcmp(column, 'Sort by:') || ~ismember(column, data.ephys.chMapping.Properties.VariableNames)
+            order = 1:n;
+        else
+            [~, order] = sort(data.ephys.chMapping.(column));
+            order = order(:)';
+        end
+    end
+
+    % Sort by dropdown items: 'Sort by:' (analog channel order), then the
+    % channel map columns.
+    function items = sortItems(chMapping)
+        items = [{'Sort by:'}, setdiff(chMapping.Properties.VariableNames, {'Analog', 'Names'}, 'stable')];
     end
 
     %% pre-process data

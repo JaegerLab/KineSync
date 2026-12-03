@@ -101,7 +101,7 @@ S.ephys.raw = struct('data',zeros(101,2),'t',(0:0.01:1)','sampleRate',100);
 S.ephys.analogChannels = {'raw1','raw2'};
 S.ephys.displayName = pwd;
 S.ephys.chMapping = table({'B';'A'},{'mapped1';'mapped2'},'VariableNames',{'Muscle','Names'});
-hd.sortby.Items = {'Muscle'}; hd.sortby.Value = 'Muscle';
+hd.sortby.Items = {'Sort by:','Muscle'}; hd.sortby.Value = 'Muscle';
 hd.chanList.Items = {'raw1','raw2'}; hd.chanList.ItemsData = [1 2]; hd.chanList.Value = 1;
 notify(S,'InfoChanged');
 verifyEqual(testCase,hd.chanList.Items(:),{'mapped2';'mapped1'});
@@ -109,6 +109,11 @@ verifyEqual(testCase,hd.chanList.Value,1);
 S.frameRate = 120; notify(S,'InfoChanged');
 verifyEqual(testCase,hd.chanList.Items(:),{'mapped2';'mapped1'});
 verifyEqual(testCase,hd.chanList.ItemsData(:),[2;1]);
+verifyEqual(testCase,hd.chanList.Value,1);
+% 'Sort by:' restores the analog channel order
+hd.sortby.Value = 'Sort by:'; notify(S,'InfoChanged');
+verifyEqual(testCase,hd.chanList.Items(:),{'mapped1';'mapped2'});
+verifyEqual(testCase,hd.chanList.ItemsData(:),[1;2]);
 verifyEqual(testCase,hd.chanList.Value,1);
 end
 
@@ -346,7 +351,7 @@ notify(S,'InfoChanged'); notify(S,'EphysChanged');
 verifyEqual(testCase,hd.datatype.Items,{'Raw'});
 verifyTrue(testCase,logical(hd.deleteType.Enable));
 % pre-process Raw: the delete button is off while the window is open
-preprocess = findall(fig,'Type','uibutton','Text','Pre-Process');
+preprocess = findall(fig,'Type','uibutton','Text','Preprocess');
 callback = preprocess.ButtonPushedFcn; callback(preprocess,[]);
 prep = S.ephys.hd.prepGUI;
 verifyFalse(testCase,logical(hd.deleteType.Enable));

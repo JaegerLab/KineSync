@@ -55,7 +55,7 @@ frame times yourself.
 
 Preprocesses ephys data in a fixed order: filter, rectify, smooth and
 down-sample. Every step is optional and is switched on by a field of `options`.
-This is what **Pre-Process** in the [Ephys viewer](ephys.md) runs.
+This is what **Preprocess** in the [Ephys viewer](ephys.md) runs.
 
 | Input | Description |
 |---|---|
