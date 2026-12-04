@@ -1,8 +1,9 @@
-function [xFix, yFix, p, present] = apply_point_edits(x, y, mask, seg, edit, fillGaps)
+function [xFix, yFix, p, present] = apply_point_edits(x, y, mask, seg, edit, fillGaps, maxGap)
 %APPLY_POINT_EDITS  Fixed trace from good frames and user point edits.
 %
 %   [xFix, yFix, p, present] = Pose.apply_point_edits(x, y, mask, seg, edit)
 %   [...] = Pose.apply_point_edits(x, y, mask, seg, edit, fillGaps)
+%   [...] = Pose.apply_point_edits(x, y, mask, seg, edit, fillGaps, maxGap)
 %
 %   A frame is missing if it has no point (raw NaN and none added) or the
 %   user removed it. Missing frames stay NaN and are never interpolated.
@@ -14,6 +15,8 @@ function [xFix, yFix, p, present] = apply_point_edits(x, y, mask, seg, edit, fil
 %   fillGaps = true (default false): the whole trace is one run, so the
 %   missing frames are filled by the interpolation too (likelihood 0: no
 %   data there). Without any anchor the trace is left as it is.
+%   maxGap (default Inf): with fillGaps, only gaps of at most maxGap missing
+%   frames are filled; longer gaps stay NaN and split the trace into runs.
 %
 %   Inputs
 %     x, y     raw coordinates of one body part
@@ -29,6 +32,7 @@ function [xFix, yFix, p, present] = apply_point_edits(x, y, mask, seg, edit, fil
 %   See also Pose.point_edit, Pose.pose_fix, Pose.refresh_preview.
 
 if nargin < 6 || isempty(fillGaps), fillGaps = false; end
+if nargin < 7 || isempty(maxGap), maxGap = Inf; end
 x = x(:); y = y(:);
 N = numel(x);
 mask = logical(mask(:));
@@ -45,6 +49,13 @@ xFix = nan(N, 1); yFix = xFix;
 if fillGaps
     runs = true(N, 1);                       % one run: gaps are filled
     xe(~present) = NaN; ye(~present) = NaN;  % removed points are not kept
+    if isfinite(maxGap)                      % but not the gaps wider than maxGap
+        d = diff([false; ~present; false]);
+        gs = find(d == 1); ge = find(d == -1) - 1;
+        for i = find(ge - gs + 1 > maxGap)'
+            runs(gs(i):ge(i)) = false;
+        end
+    end
 else
     runs = present;
 end

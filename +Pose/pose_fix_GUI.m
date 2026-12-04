@@ -22,10 +22,20 @@ function fig = pose_fix_GUI(mousePos)
     uibutton(grid1, 'Text', 'Auto seed width', 'ButtonPushedFcn', @autoWidth, 'Layout', at(2, 2));
 
     % line 3 - fill missing frames (NaN) by the interpolation; applies at once
+    %          "Up to": only the gaps up to the max gap
     data.pose(1).fillGaps = false;
-    fillGaps =uicheckbox(grid1, 'Text', 'Fill gaps', 'Value', false, ...
+    data.pose(1).maxGap = Inf;
+    grid3 = uigridlayout(grid1, [1 2], 'ColumnWidth', {'1x', '1x'}, ...
+        'Padding', [0 0 0 0], 'Layout', at(3, 1));
+    fillGaps = uicheckbox(grid3, 'Text', 'Fill gaps', 'Value', false, ...
         'Tooltip', 'Interpolate across missing (NaN) frames too', ...
-        'ValueChangedFcn', @(~,~)fillGapsChanged, 'Layout', at(3, [1 2]));
+        'ValueChangedFcn', @(~,~)fillGapsChanged);
+    gapLimit = uicheckbox(grid3, 'Text', 'Up to', 'Value', false, 'Enable', 'off', ...
+        'Tooltip', 'Fill only the gaps up to the max gap', ...
+        'ValueChangedFcn', @(~,~)fillGapsChanged);
+    gapWidth = uieditfield(grid1, 'numeric', 'Value', 4, 'Limits', [1 Inf], ...
+        'RoundFractionalValues', 'on', 'ValueDisplayFormat', 'Max gap: %d frame', ...
+        'Enable', 'off', 'ValueChangedFcn', @(~,~)fillGapsChanged, 'Layout', at(3, 2));
 
     % line 4 - buttons: preview, save as
     uibutton(grid1, 'Text','Preview', 'ButtonPushedFcn', @(~,~)preview, 'Layout', at(4, 1));
@@ -75,7 +85,7 @@ function fig = pose_fix_GUI(mousePos)
         data.pose.seg = seg;
         data.pose.segBodypart = field;
         data.pose.pointEdit = [];
-        data.pose.fillGaps = fillGaps.Value;
+        setFillGaps();
         Pose.refresh_preview(data);     % temp_x, temp_y, temp_likelihood
         data.pose.previewParameters = [jumpthresh.Value seedwidth.Value]; % for the Save As name
 
@@ -90,12 +100,24 @@ function fig = pose_fix_GUI(mousePos)
 
     % redraw the preview with or without the gaps filled
     function fillGapsChanged()
+        % "Up to" and the max gap are used only with Fill gaps
+        gapLimit.Enable = fillGaps.Value;
+        gapWidth.Enable = fillGaps.Value;
         if ~data.has('pose'), return; end
-        data.pose.fillGaps = fillGaps.Value;
+        setFillGaps();
         if isfield(data.pose, 'seg') && ~isempty(data.pose.seg) && ...
                 ismember('temp_x', data.pose.table.Properties.VariableNames)
             Pose.refresh_preview(data);
             data.notifyPose('preview');
+        end
+    end
+
+    function setFillGaps()
+        data.pose.fillGaps = fillGaps.Value;
+        if gapLimit.Value
+            data.pose.maxGap = gapWidth.Value;
+        else
+            data.pose.maxGap = Inf;
         end
     end
 

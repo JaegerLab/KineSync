@@ -132,7 +132,9 @@ in a record made by `Pose.point_edit` and applied after every run by
 `Pose.apply_point_edits(x, y, mask, seg, edit)`: an added point is used as an
 anchor and gets likelihood 1; a removed or missing frame is NaN in x, y and
 likelihood. With **Fill gaps** checked (`fillGaps = true`, a sixth input) the
-missing frames are interpolated too, with likelihood 0.
+missing frames are interpolated too, with likelihood 0. Checking **Up to** next to
+it fills only the gaps of at most **Max gap** frames (`maxGap`, a seventh
+input; default `Inf`, all gaps); longer gaps stay NaN.
 
 ```matlab
 T = Pose.read_pose('video1DLC.csv');            % columns <bodypart>_x/_y/_likelihood
